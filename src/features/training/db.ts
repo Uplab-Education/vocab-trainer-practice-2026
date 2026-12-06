@@ -78,6 +78,8 @@ export async function getActiveSessionsForUser(userId: string) {
       id: wordSets.id,
       title: wordSets.title,
       currentIndex: trainingSessions.currentIndex,
+      mode: trainingSessions.mode,
+      direction: trainingSessions.direction,
     })
     .from(trainingSessions)
     .innerJoin(wordSets, eq(trainingSessions.wordSetId, wordSets.id))

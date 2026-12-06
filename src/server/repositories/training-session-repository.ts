@@ -71,6 +71,14 @@ export class TrainingSessionRepository {
       .where(eq(trainingSessions.id, session.id));
   }
 
+  /*Closes an unfinished session that the student left for another mode or direction. Its answers stay in the statistics*/
+  async close(id: string): Promise<void> {
+    await db
+      .update(trainingSessions)
+      .set({ status: "completed", updatedAt: new Date() })
+      .where(eq(trainingSessions.id, id));
+  }
+
   async delete(id: string): Promise<void> {
     await db.delete(trainingSessions).where(eq(trainingSessions.id, id));
   }

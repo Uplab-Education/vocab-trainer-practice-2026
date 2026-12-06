@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { AnswerButton, getAnswerState } from "@/components/training/AnswerButton";
 import { TrainingProgress } from "@/components/training/TrainingProgress";
+import { WordResultsTable, type WordResult } from "@/components/training/WordResultsTable";
 import { Button } from "@/components/ui/button";
 import { StatCard } from "@/components/ui/stat-card";
 import {
@@ -15,6 +16,7 @@ import {
   type Question,
   type Summary,
 } from "@/features/training/contract";
+import { DIRECTION_LABELS, MODE_HINTS, MODE_LABELS, describeAnswer } from "@/features/training/practice-ui";
 import { ApiError, TrainingApiClient } from "@/features/training/training-api-client";
 
 /*Course project: the UI depends only on ITrainingApi. TrainingApiClient is the Remote Proxy that turns each call
@@ -29,15 +31,9 @@ type Phase =
 
 type Progress = { answered: number; total: number };
 
-const MODE_OPTIONS = [
-  { value: TrainingMode.QUIZ, label: "Quiz", hint: "Pick the translation among four options" },
-  { value: TrainingMode.FLASHCARDS, label: "Flashcards", hint: "Flip the card and say whether you knew it" },
-];
+const MODE_OPTIONS = Object.values(TrainingMode).map((value) => ({ value, label: MODE_LABELS[value], hint: MODE_HINTS[value] }));
 
-const DIRECTION_OPTIONS = [
-  { value: TrainingDirection.EN_UA, label: "English → Ukrainian" },
-  { value: TrainingDirection.UA_EN, label: "Ukrainian → English" },
-];
+const DIRECTION_OPTIONS = Object.values(TrainingDirection).map((value) => ({ value, label: DIRECTION_LABELS[value] }));
 
 function isFlashcard(question: Question): boolean {
   return question.back !== null;
@@ -47,12 +43,22 @@ function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
 }
 
-export function PracticeClient({ wordSetId, title }: { wordSetId: string; title: string }) {
-  const [mode, setMode] = useState<TrainingMode>(TrainingMode.QUIZ);
-  const [direction, setDirection] = useState<TrainingDirection>(TrainingDirection.EN_UA);
+type PracticeClientProps = {
+  wordSetId: string;
+  title: string;
+  /*The mode and direction of the unfinished session of this set, so that starting with them resumes it*/
+  initialMode: TrainingMode;
+  initialDirection: TrainingDirection;
+};
+
+export function PracticeClient({ wordSetId, title, initialMode, initialDirection }: PracticeClientProps) {
+  const [mode, setMode] = useState<TrainingMode>(initialMode);
+  const [direction, setDirection] = useState<TrainingDirection>(initialDirection);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "setup" });
   const [progress, setProgress] = useState<Progress>({ answered: 0, total: 0 });
+  /*Answers given on this page. The summary shows them as a table when they cover the whole session*/
+  const [results, setResults] = useState<WordResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /*The state above changes only after a render, the ref stops a second click that comes before it*/
@@ -89,6 +95,7 @@ export function PracticeClient({ wordSetId, title }: { wordSetId: string; title:
     run(async () => {
       const id = await api.startSession(wordSetId, mode, direction);
       setSessionId(id);
+      setResults([]);
       await showCurrent(id);
     });
 
@@ -97,6 +104,16 @@ export function PracticeClient({ wordSetId, title }: { wordSetId: string; title:
       try {
         const result = await api.submitAnswer(id, answer);
         setProgress((current) => ({ ...current, answered: current.answered + 1 }));
+        setResults((current) => [
+          ...current,
+          {
+            wordId: question.wordId,
+            prompt: question.prompt,
+            answer: describeAnswer(question, answer),
+            correctAnswer: result.correctAnswer,
+            isCorrect: result.isCorrect,
+          },
+        ]);
         setPhase({ kind: "checked", question, selected: answer, result });
       } catch (failure) {
         if (!(failure instanceof ApiError) || failure.status !== 409) throw failure;
@@ -116,6 +133,7 @@ export function PracticeClient({ wordSetId, title }: { wordSetId: string; title:
   const restart = (id: string) =>
     run(async () => {
       await api.restartSession(id);
+      setResults([]);
       await showCurrent(id);
     });
 
@@ -235,6 +253,8 @@ export function PracticeClient({ wordSetId, title }: { wordSetId: string; title:
             <StatCard label="Correct" value={String(phase.summary.correct)} />
             <StatCard label="Accuracy" value={`${phase.summary.accuracy}%`} />
           </div>
+          {/*After a page reload the earlier answers are not on the page, then only the numbers above are shown*/}
+          {results.length > 0 && results.length === phase.summary.answered && <WordResultsTable results={results} />}
           <div className="flex justify-center gap-3">
             <Button asChild variant="secondary" href={`/word-sets/${wordSetId}`}>
               Back to the set
@@ -264,7 +284,10 @@ function SetupForm({ title, mode, direction, busy, onModeChange, onDirectionChan
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <h1 className="mb-1 text-2xl font-bold text-slate-900">{title}</h1>
-      <p className="mb-6 text-sm text-slate-500">Choose how to practice. An unfinished session of this set continues where you stopped.</p>
+      <p className="mb-6 text-sm text-slate-500">
+        Choose how to practice. An unfinished session with the same mode and direction continues where you stopped,
+        another choice starts a new session.
+      </p>
 
       <fieldset className="mb-6">
         <legend className="mb-2 text-sm font-semibold text-slate-700">Mode</legend>

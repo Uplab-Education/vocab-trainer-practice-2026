@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getActiveSessionsForUser } from "@/features/training/db";
+import { describeSession, practiceHref } from "@/features/training/practice-ui";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireAuth } from "@/auth/session";
@@ -29,12 +30,13 @@ export default async function TrainingPage() {
               return (
                 <Link
                   key={session.id}
-                  href={`/training/${session.id}`}
+                  href={practiceHref(session.id)}
                   className="group block rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:border-blue-500 hover:shadow-md"
                 >
-                  <h3 className="mb-4 text-lg font-bold text-slate-900 group-hover:text-blue-600">
+                  <h3 className="mb-1 text-lg font-bold text-slate-900 group-hover:text-blue-600">
                     {session.title}
                   </h3>
+                  <p className="mb-4 text-sm text-slate-500">{describeSession(session.mode, session.direction)}</p>
                   
                   <div className="mb-2 flex items-center justify-between text-sm text-slate-600">
                     <span>Progress</span>

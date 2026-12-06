@@ -2,17 +2,20 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/auth/session";
 import { EmptyState } from "@/components/ui/empty-state";
+import { TrainingDirection, TrainingMode } from "@/features/training/contract";
 import { getWordSetById } from "@/features/word-sets/repository";
+import { TrainingSessionRepository } from "@/server/repositories/training-session-repository";
 import { PracticeClient } from "./PracticeClient";
 
 type PageProps = {
   params: Promise<{ setId: string }>;
 };
 
-/*Course project: training through the Remote Proxy. The page only checks the login and the set,
-  everything else goes through ITrainingApi (TrainingApiClient -> ApiServer -> TrainingService)*/
+/*Course project: training through the Remote Proxy. The page checks the login and the set and reads the settings
+  of an unfinished session, everything else goes through ITrainingApi (TrainingApiClient -> ApiServer -> TrainingService)*/
 export default async function PracticePage({ params }: PageProps) {
-  if (!(await getCurrentUser())) {
+  const user = await getCurrentUser();
+  if (!user) {
     redirect("/login");
   }
 
@@ -35,9 +38,17 @@ export default async function PracticePage({ params }: PageProps) {
     );
   }
 
+  /*The form starts with the mode and direction of the unfinished session, so pressing Start resumes it*/
+  const active = await TrainingSessionRepository.getInstance().findActiveByStudent(user.id, wordSet.id);
+
   return (
     <div className="min-h-full bg-slate-50/50">
-      <PracticeClient wordSetId={wordSet.id} title={wordSet.title} />
+      <PracticeClient
+        wordSetId={wordSet.id}
+        title={wordSet.title}
+        initialMode={active?.mode ?? TrainingMode.QUIZ}
+        initialDirection={active?.direction ?? TrainingDirection.EN_UA}
+      />
     </div>
   );
 }

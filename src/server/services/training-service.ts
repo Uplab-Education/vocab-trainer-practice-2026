@@ -39,7 +39,8 @@ export class TrainingService extends AbstractService implements ITrainingApi {
     return "training";
   }
 
-  /*Starts a session or returns the active one for this word set*/
+  /*Resumes the unfinished session of this word set when the mode and direction are the same. Another choice closes it
+    (its answers stay in the statistics) and starts a new session, so there is one active session per student and set*/
   async startSession(wordSetId: string, mode: TrainingMode, direction: TrainingDirection): Promise<string> {
     const wordSet = await this.wordSets.findById(wordSetId);
     if (!wordSet) {
@@ -50,8 +51,11 @@ export class TrainingService extends AbstractService implements ITrainingApi {
     }
 
     const active = await this.sessions.findActiveByStudent(this.currentUser.id, wordSetId);
-    if (active) {
+    if (active && active.mode === mode && active.direction === direction) {
       return active.id;
+    }
+    if (active) {
+      await this.sessions.close(active.id);
     }
     return (await this.sessions.create(this.currentUser.id, wordSetId, mode, direction)).id;
   }
