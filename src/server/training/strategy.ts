@@ -1,12 +1,12 @@
-import { TrainingMode, type Question, type TrainingDirection } from "@/features/training/contract";
+import { FlashcardAnswer, TrainingMode, type Question, type TrainingDirection } from "@/features/training/contract";
 import { checkAnswer } from "@/features/training/logic";
 import { shuffleArray } from "@/features/word-sets/training";
 import type { Word } from "@/server/domain/word-set";
 
 /*Course project: Strategy. A training mode decides how a question looks and how an answer is checked*/
 
-export const FLASHCARD_KNOWN = "known";
-export const FLASHCARD_UNKNOWN = "unknown";
+export const FLASHCARD_KNOWN = FlashcardAnswer.KNOWN;
+export const FLASHCARD_UNKNOWN = FlashcardAnswer.UNKNOWN;
 
 export interface ITrainingModeStrategy {
   getMode(): TrainingMode;

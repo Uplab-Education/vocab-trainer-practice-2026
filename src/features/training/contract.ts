@@ -7,6 +7,10 @@ export type TrainingMode = (typeof TrainingMode)[keyof typeof TrainingMode];
 export const TrainingDirection = { EN_UA: "EN_UA", UA_EN: "UA_EN" } as const;
 export type TrainingDirection = (typeof TrainingDirection)[keyof typeof TrainingDirection];
 
+/*The two answers of the flashcard mode: the student reports whether the word was known*/
+export const FlashcardAnswer = { KNOWN: "known", UNKNOWN: "unknown" } as const;
+export type FlashcardAnswer = (typeof FlashcardAnswer)[keyof typeof FlashcardAnswer];
+
 export type SessionStatus = "in_progress" | "completed";
 
 /*The card shown to the student. Quiz: options are filled, back is null. Flashcards: options are empty, back is the answer side*/
