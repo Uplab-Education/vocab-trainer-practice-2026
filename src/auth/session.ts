@@ -6,6 +6,7 @@ import type { AppUser } from "./users";
 import { redirect } from "next/navigation";
 
 const cookieName = "vocab_trainer_session";
+export const sessionCookieName = cookieName;
 const maxAgeSeconds = 60 * 60 * 24 * 7;
 
 function getSecret() {
