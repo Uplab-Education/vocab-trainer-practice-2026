@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getWordSetById } from "@/features/word-sets/repository";
+import { practiceHref } from "@/features/training/practice-ui";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -62,21 +63,13 @@ export default async function WordSetDetailsPage({ params }: PageProps) {
           )}
         </div>
 
-        {/*Call-to-action buttons. Practice modes is the course page on the ApiServer (Quiz/Flashcards, both directions)*/}
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Link
-            href={`/practice/${wordSet.id}`}
-            className="inline-flex justify-center rounded-md border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-50"
-          >
-            Practice modes
-          </Link>
-          <Link
-            href={`/training/${wordSet.id}`}
-            className="inline-flex justify-center rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800"
-          >
-            Start Training
-          </Link>
-        </div>
+        {/*Call-to-action button: the practice page lets the student choose the mode (Quiz/Flashcards) and the direction*/}
+        <Link
+          href={practiceHref(wordSet.id)}
+          className="inline-flex justify-center rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800"
+        >
+          Start Training
+        </Link>
       </div>
 
       {/*Word Table*/}

@@ -3,7 +3,18 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { getDashboardStats } from "@/features/dashboard/db";
 import { getActiveSessionsForUser } from "@/features/training/db";
+import { TrainingDirection, TrainingMode } from "@/features/training/contract";
+import { DIRECTION_LABELS, MODE_HINTS, MODE_LABELS, describeSession } from "@/features/training/practice-ui";
 import { requireAuth } from "@/auth/session";
+
+/*The formats that the practice page really offers: the two modes and the two directions*/
+const PRACTICE_FORMATS = [
+  ...Object.values(TrainingMode).map((mode) => ({ title: MODE_LABELS[mode], description: `${MODE_HINTS[mode]}.` })),
+  {
+    title: "Both directions",
+    description: Object.values(TrainingDirection).map((direction) => DIRECTION_LABELS[direction]).join(" or "),
+  },
+];
 
 export default async function Home() {
   /*Check if the user is authenticated; if not, redirect to login*/
@@ -51,7 +62,7 @@ export default async function Home() {
                   <div>
                     <p className="font-medium text-slate-950">{session.title}</p>
                     <p className="mt-1 text-sm text-slate-500">
-                      Progress: {session.currentIndex} / {session.totalWords} words
+                      {describeSession(session.mode, session.direction)} · Progress: {session.currentIndex} / {session.totalWords} words
                     </p>
                   </div>
                   <span className="rounded-full bg-blue-50 text-blue-700 px-2.5 py-1 text-xs font-medium">
@@ -72,16 +83,12 @@ export default async function Home() {
         <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-base font-semibold">Practice formats</h2>
           <div className="mt-4 space-y-3">
-            {["English to Ukrainian", "Ukrainian to English", "Word constructor"].map(
-              (mode) => (
-                <div className="rounded-md border border-slate-200 p-3" key={mode}>
-                  <p className="text-sm font-medium text-slate-950">{mode}</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Focused exercise with instant feedback.
-                  </p>
-                </div>
-              ),
-            )}
+            {PRACTICE_FORMATS.map((format) => (
+              <div className="rounded-md border border-slate-200 p-3" key={format.title}>
+                <p className="text-sm font-medium text-slate-950">{format.title}</p>
+                <p className="mt-1 text-xs text-slate-500">{format.description}</p>
+              </div>
+            ))}
           </div>
         </section>
       </section>
