@@ -103,6 +103,27 @@ export class TrainingSessionRepository {
     return row;
   }
 
+  /*Answer statistics per student, limited to the given word sets (the sets shared with a group).
+    A student without answers is absent from the map*/
+  async getAnswerStatsByStudents(studentIds: string[], wordSetIds: string[]): Promise<Map<string, AnswerStats>> {
+    if (studentIds.length === 0 || wordSetIds.length === 0) {
+      return new Map();
+    }
+    const rows = await db
+      .select({
+        studentId: trainingSessions.userId,
+        answered: count(),
+        correct: sql<number>`count(*) filter (where ${trainingAnswers.isCorrect})`.mapWith(Number),
+        learned: sql<number>`count(distinct ${trainingAnswers.wordId}) filter (where ${trainingAnswers.isCorrect})`.mapWith(Number),
+      })
+      .from(trainingAnswers)
+      .innerJoin(trainingSessions, eq(trainingAnswers.sessionId, trainingSessions.id))
+      .where(and(inArray(trainingSessions.userId, studentIds), inArray(trainingSessions.wordSetId, wordSetIds)))
+      .groupBy(trainingSessions.userId);
+
+    return new Map(rows.map((row) => [row.studentId, { answered: row.answered, correct: row.correct, learned: row.learned }]));
+  }
+
   /*The latest sessions of the student with the number of answers and of words in the set*/
   async findHistory(studentId: string): Promise<HistoryRecord[]> {
     const sessions = await db

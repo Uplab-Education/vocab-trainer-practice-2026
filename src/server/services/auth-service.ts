@@ -8,10 +8,12 @@ import { AbstractService } from "./abstract-service";
 
 const PASSWORD_HASH_ROUNDS = 10;
 
-/*Registration, login and the current user. The token is the existing HMAC session token.
-  The token is stateless, so logout is only the removal of the cookie in the route layer*/
+/*Registration, login, logout and the current user. The token is the existing HMAC session token.
+  The token is stateless, so logout puts it on a revocation list of this process; the route layer also removes the cookie.
+  One instance per process, created in the composition root*/
 export class AuthService extends AbstractService {
   private readonly users = UserRepository.getInstance();
+  private readonly revokedTokens = new Set<string>();
 
   getName(): string {
     return "auth";
@@ -36,7 +38,20 @@ export class AuthService extends AbstractService {
     return createSessionToken(user.toAppUser());
   }
 
+  logout(token: string): void {
+    this.revokedTokens.add(token);
+    /*An expired token is rejected by its signature check anyway, so the list keeps only live tokens*/
+    for (const revoked of this.revokedTokens) {
+      if (!verifySessionToken(revoked)) {
+        this.revokedTokens.delete(revoked);
+      }
+    }
+  }
+
   getCurrentUser(token: string | undefined): User | null {
+    if (token === undefined || this.revokedTokens.has(token)) {
+      return null;
+    }
     const appUser = verifySessionToken(token);
     return appUser ? createUser(appUser, null) : null;
   }

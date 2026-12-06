@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
 import { createUser, type User } from "@/server/domain/user";
@@ -25,6 +25,14 @@ export class UserRepository {
   async findById(id: string): Promise<User | null> {
     const [row] = await db.select().from(users).where(eq(users.id, id));
     return row ? toUser(row) : null;
+  }
+
+  async findByIds(ids: string[]): Promise<User[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const rows = await db.select().from(users).where(inArray(users.id, ids));
+    return rows.map(toUser);
   }
 
   async findByEmail(email: string): Promise<User | null> {

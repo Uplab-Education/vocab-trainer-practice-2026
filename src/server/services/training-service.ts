@@ -12,7 +12,7 @@ import type { User } from "@/server/domain/user";
 import { ServiceError } from "@/server/errors";
 import { TrainingSessionRepository, type AnswerRecord, type SessionRecord } from "@/server/repositories/training-session-repository";
 import { WordSetRepository } from "@/server/repositories/word-set-repository";
-import { ProgressTracker } from "@/server/training/observer";
+import { ProgressTracker, type ITrainingObserver } from "@/server/training/observer";
 import { AnswerCheckedState, CompletedState, QuestionShownState, type ITrainingState } from "@/server/training/state";
 import { strategyFor } from "@/server/training/strategy";
 import { TrainingSession } from "@/server/training/training-session";
@@ -26,10 +26,13 @@ export class TrainingService extends AbstractService implements ITrainingApi {
   private readonly wordSets = WordSetRepository.getInstance();
   private readonly progressTracker = new ProgressTracker();
   private readonly currentUser: User;
+  /*Observers besides the ProgressTracker (GroupStatisticsObserver). A new one is added in the composition root*/
+  private readonly extraObservers: ITrainingObserver[];
 
-  constructor(currentUser: User) {
+  constructor(currentUser: User, extraObservers: ITrainingObserver[] = []) {
     super();
     this.currentUser = currentUser;
+    this.extraObservers = extraObservers;
   }
 
   getName(): string {
@@ -117,6 +120,9 @@ export class TrainingService extends AbstractService implements ITrainingApi {
       correctCount: answers.filter((a) => a.isCorrect).length,
     });
     session.attach(this.progressTracker);
+    for (const observer of this.extraObservers) {
+      session.attach(observer);
+    }
     return session;
   }
 

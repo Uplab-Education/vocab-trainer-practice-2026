@@ -1,5 +1,7 @@
-import type { User } from "@/server/domain/user";
+import { Student, Teacher, type User } from "@/server/domain/user";
+import type { WordSet } from "@/server/domain/word-set";
 import { ServiceError } from "@/server/errors";
+import { StudyGroupRepository } from "@/server/repositories/study-group-repository";
 import { WordSetRepository } from "@/server/repositories/word-set-repository";
 
 /*Course project: Chain of Responsibility. Each handler checks one rule and passes the request on.
@@ -39,13 +41,35 @@ export class TeacherRoleHandler extends AccessHandler {
   }
 }
 
-/*404: the word set in the request does not exist. Requests without a word set pass*/
+/*404: the word set in the request does not exist. 403: the user may not use it.
+  A set is open when it is public, owned by the teacher or shared with a group of the student. Requests without a word set pass*/
 export class WordSetAccessHandler extends AccessHandler {
   private readonly wordSets = WordSetRepository.getInstance();
+  private readonly groups = StudyGroupRepository.getInstance();
 
-  protected async check(_user: User | null, wordSetId: string | null): Promise<void> {
-    if (wordSetId !== null && !(await this.wordSets.findById(wordSetId))) {
+  protected async check(user: User | null, wordSetId: string | null): Promise<void> {
+    if (wordSetId === null) {
+      return;
+    }
+    const wordSet = await this.wordSets.findById(wordSetId);
+    if (!wordSet) {
       throw new ServiceError(404, "Word set not found");
     }
+    if (!(await this.canUse(user, wordSet))) {
+      throw new ServiceError(403, "No access to this word set");
+    }
+  }
+
+  private async canUse(user: User | null, wordSet: WordSet): Promise<boolean> {
+    if (wordSet.isPublic) {
+      return true;
+    }
+    if (user instanceof Teacher) {
+      return wordSet.isOwnedBy(user);
+    }
+    if (user instanceof Student) {
+      return (await this.groups.findByStudent(user)).some((group) => group.hasAccessTo(wordSet));
+    }
+    return false;
   }
 }

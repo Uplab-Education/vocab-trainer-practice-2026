@@ -1,11 +1,16 @@
-import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
+import { users } from "./users";
 
 /*Table for Word Sets*/
 export const wordSets = pgTable("word_sets", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description"),
+  /*Course project: the teacher who owns the set. Null for the starter sets and the sets made in the admin panel*/
+  ownerId: uuid("owner_id").references(() => users.id, { onDelete: "set null" }),
+  /*A public set is open to everyone, a private one to its owner and to the groups it is shared with*/
+  isPublic: boolean("is_public").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -1,6 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { Student, Teacher } from "@/server/domain/user";
 import { WordSet } from "@/server/domain/word-set";
+import { StudyGroup } from "@/server/domain/study-group";
+import { StudyGroupRepository } from "@/server/repositories/study-group-repository";
 import { WordSetRepository } from "@/server/repositories/word-set-repository";
 import { AuthenticationHandler, TeacherRoleHandler, WordSetAccessHandler } from "./handlers";
 
@@ -45,5 +47,38 @@ describe("access chain", () => {
     const second = new TeacherRoleHandler();
 
     expect(first.setNext(second)).toBe(second);
+  });
+});
+
+describe("word set access", () => {
+  const otherTeacher = new Teacher("3", "Kate", "kate@example.com", null);
+  const privateSet = new WordSet("private", "Private", null, [], teacher.id, false);
+
+  function sharedWith(wordSetIds: string[]) {
+    return new StudyGroup({ id: "g1", name: "7-A", teacherId: teacher.id, inviteCode: "ABCD2345", studentIds: [student.id], sharedWordSetIds: wordSetIds });
+  }
+
+  function accessChain() {
+    const head = new AuthenticationHandler();
+    head.setNext(new WordSetAccessHandler());
+    return head;
+  }
+
+  test("the owner uses a private set, another teacher gets 403", async () => {
+    vi.spyOn(WordSetRepository.getInstance(), "findById").mockResolvedValue(privateSet);
+
+    await expect(accessChain().handle(teacher, "private")).resolves.toBe(true);
+    await expect(accessChain().handle(otherTeacher, "private")).rejects.toMatchObject({ status: 403 });
+  });
+
+  test("a student uses a private set only when it is shared with the student's group", async () => {
+    vi.spyOn(WordSetRepository.getInstance(), "findById").mockResolvedValue(privateSet);
+    const findByStudent = vi.spyOn(StudyGroupRepository.getInstance(), "findByStudent");
+
+    findByStudent.mockResolvedValue([sharedWith(["private"])]);
+    await expect(accessChain().handle(student, "private")).resolves.toBe(true);
+
+    findByStudent.mockResolvedValue([sharedWith(["other"])]);
+    await expect(accessChain().handle(student, "private")).rejects.toMatchObject({ status: 403 });
   });
 });
