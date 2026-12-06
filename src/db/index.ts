@@ -3,6 +3,7 @@ import postgres from "postgres";
 import * as wordSetsSchema from "./schema/word-sets";
 import * as usersSchema from "./schema/users";
 import * as progressSchema from "./schema/progress";
+import * as studyGroupsSchema from "./schema/study-groups";
 
 const connectionString = process.env.DATABASE_URL!;
 
@@ -23,6 +24,7 @@ export const db = drizzle(client, {
   schema: { 
     ...wordSetsSchema,
     ...usersSchema,
-    ...progressSchema
-  } 
+    ...progressSchema,
+    ...studyGroupsSchema
+  }
 });

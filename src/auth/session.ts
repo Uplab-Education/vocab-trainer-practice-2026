@@ -6,6 +6,7 @@ import type { AppUser } from "./users";
 import { redirect } from "next/navigation";
 
 const cookieName = "vocab_trainer_session";
+export const sessionCookieName = cookieName;
 const maxAgeSeconds = 60 * 60 * 24 * 7;
 
 function getSecret() {
@@ -63,9 +64,14 @@ export async function getCurrentUser() {
 }
 
 export async function setSessionCookie(user: AppUser) {
+  await setSessionTokenCookie(createSessionToken(user));
+}
+
+/*For a token that is already issued, for example by the AuthService of the course ApiServer*/
+export async function setSessionTokenCookie(token: string) {
   const cookieStore = await cookies();
 
-  cookieStore.set(cookieName, createSessionToken(user), {
+  cookieStore.set(cookieName, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

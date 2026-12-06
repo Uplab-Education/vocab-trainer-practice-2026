@@ -8,6 +8,7 @@ async function seed() {
   const { db } = await import("./index");
   const { wordSets, words } = await import("./schema/word-sets");
   const { users } = await import("./schema/users");
+  const { studyGroups, studyGroupStudents, studyGroupWordSets } = await import("./schema/study-groups");
   const { starterWordSets } = await import("../features/word-sets/data");
 
   /*Clear existing data to avoid duplicates*/
@@ -19,7 +20,7 @@ async function seed() {
   console.log("Adding seed users...");
   const defaultPasswordHash = await bcrypt.hash("password", 10);
   
-  await db.insert(users).values([
+  const [student, admin] = await db.insert(users).values([
     {
       name: "Student User",
       email: "student@example.com",
@@ -32,7 +33,7 @@ async function seed() {
       passwordHash: defaultPasswordHash,
       role: "admin",
     },
-  ]);
+  ]).returning({ id: users.id });
 
   /*Seed Word Sets*/
   for (const set of starterWordSets) {
@@ -56,6 +57,18 @@ async function seed() {
     }));
 
     await db.insert(words).values(wordsToInsert);
+  }
+
+  /*Course project: a demo group of the admin (teacher) with the student and the first starter set.
+    The group is removed together with the users above (cascade)*/
+  console.log("Adding demo study group...");
+  const [group] = await db
+    .insert(studyGroups)
+    .values({ name: "Demo group", inviteCode: "DEMO2026", teacherId: admin.id })
+    .returning({ id: studyGroups.id });
+  await db.insert(studyGroupStudents).values({ groupId: group.id, studentId: student.id });
+  if (starterWordSets.length > 0) {
+    await db.insert(studyGroupWordSets).values({ groupId: group.id, wordSetId: starterWordSets[0].id });
   }
 
   console.log("✅ All users and word sets successfully added to the database!");

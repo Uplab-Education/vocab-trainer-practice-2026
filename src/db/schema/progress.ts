@@ -13,6 +13,8 @@ export const trainingSessions = pgTable("training_sessions", {
     .notNull(),
   status: text("status", { enum: ["in_progress", "completed"] }).default("in_progress").notNull(),
   currentIndex: integer("current_index").default(0).notNull(),
+  mode: text("mode", { enum: ["QUIZ", "FLASHCARDS"] }).default("QUIZ").notNull(),
+  direction: text("direction", { enum: ["EN_UA", "UA_EN"] }).default("EN_UA").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

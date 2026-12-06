@@ -62,13 +62,21 @@ export default async function WordSetDetailsPage({ params }: PageProps) {
           )}
         </div>
 
-        {/*Call-to-action button*/}
-        <Link 
-          href={`/training/${wordSet.id}`}
-          className="inline-flex justify-center rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800"
-        >
-          Start Training
-        </Link>
+        {/*Call-to-action buttons. Practice modes is the course page on the ApiServer (Quiz/Flashcards, both directions)*/}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Link
+            href={`/practice/${wordSet.id}`}
+            className="inline-flex justify-center rounded-md border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-50"
+          >
+            Practice modes
+          </Link>
+          <Link
+            href={`/training/${wordSet.id}`}
+            className="inline-flex justify-center rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800"
+          >
+            Start Training
+          </Link>
+        </div>
       </div>
 
       {/*Word Table*/}
