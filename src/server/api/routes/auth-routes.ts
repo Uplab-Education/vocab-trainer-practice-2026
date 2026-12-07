@@ -3,7 +3,7 @@ import type { Route, RouteContext } from "@/server/api/types";
 import { ServiceError } from "@/server/errors";
 import { AuthService } from "@/server/services/auth-service";
 
-/*Course project: AuthService behind the ApiServer. Same rules as the /api/auth routes of the login form*/
+/*Course project: AuthService behind the ApiServer. The login and register forms call these routes*/
 
 const RegisterBody = z.object({
   name: z.string().trim().min(2),

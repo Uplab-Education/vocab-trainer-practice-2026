@@ -34,3 +34,11 @@ export function createApiServer(): ApiServer {
     },
   });
 }
+
+let sharedApiServer: ApiServer | undefined;
+
+/*One ApiServer per process, so the API route and the admin Server Actions share the AuthService and its revocation list*/
+export function getApiServer(): ApiServer {
+  sharedApiServer ??= createApiServer();
+  return sharedApiServer;
+}

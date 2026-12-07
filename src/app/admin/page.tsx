@@ -31,7 +31,7 @@ export default async function AdminPage() {
       />
       
       {/*EmptyState -> Admin Table*/}
-      <AdminWordSetsTable />
+      <AdminWordSetsTable teacherId={user.id} />
     </>
   );
 }

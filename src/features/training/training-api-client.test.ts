@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { TrainingDirection, TrainingMode } from "./contract";
-import { ApiError, TrainingApiClient } from "./training-api-client";
+import { ApiError } from "@/features/api/request-json";
+import { TrainingApiClient } from "./training-api-client";
 
 /*Remote Proxy: the client looks like a local ITrainingApi and turns every call into one HTTP request*/
 

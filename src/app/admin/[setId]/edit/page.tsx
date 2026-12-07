@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { WordSetForm } from "@/components/WordSetForm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getWordSetById } from "@/features/word-sets/repository";
+import { requireAuth } from "@/auth/session";
 import Link from "next/link";
 
 type PageProps = {
@@ -12,7 +13,10 @@ type PageProps = {
 
 export default async function EditWordSetPage({ params }: PageProps) {
   const resolvedParams = await params;
-  const wordSet = await getWordSetById(resolvedParams.setId);
+  const user = await requireAuth();
+  const found = await getWordSetById(resolvedParams.setId);
+  /*A teacher opens own sets and starter sets; a private set of another teacher is not found*/
+  const wordSet = found && (found.ownerId === null || found.ownerId === user.id) ? found : null;
 
   if (!wordSet) {
     return (
@@ -53,11 +57,19 @@ export default async function EditWordSetPage({ params }: PageProps) {
         &larr; Back to Admin Dashboard
       </Link>
       
-      <PageHeader
-        eyebrow="Admin"
-        title="Edit Word Set"
-        description="Update the details of an existing vocabulary set."
-      />
+      {wordSet.ownerId === user.id ? (
+        <PageHeader
+          eyebrow="Admin"
+          title="Edit Word Set"
+          description="Update the details of an existing vocabulary set."
+        />
+      ) : (
+        <PageHeader
+          eyebrow="Admin"
+          title="Copy Starter Set"
+          description="Starter sets stay the same for everyone. Saving creates your own private copy, share it with a group on the Groups page."
+        />
+      )}
       
       <div className="mt-8">
         <WordSetForm initialData={initialData} isEditMode={true} wordSetId={wordSet.id} />

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getWordSetById } from "@/features/word-sets/repository";
+import { filterVisibleWordSets } from "@/features/word-sets/visibility";
+import { getCurrentUser } from "@/auth/session";
 import { practiceHref } from "@/features/training/practice-ui";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -15,7 +17,9 @@ export default async function WordSetDetailsPage({ params }: PageProps) {
   const resolvedParams = await params;
   
   /*Searching for a set of words by ID via Data Access Layer*/
-  const wordSet = await getWordSetById(resolvedParams.setId);
+  const found = await getWordSetById(resolvedParams.setId);
+  /*A set the visitor may not see is shown as not found, so its words stay private*/
+  const [wordSet] = found ? await filterVisibleWordSets(await getCurrentUser(), [found]) : [];
 
   /*Handling unknown setId (Not Found State)*/
   if (!wordSet) {

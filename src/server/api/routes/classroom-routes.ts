@@ -20,6 +20,8 @@ const WordSetBody = z.object({
         englishWord: z.string().trim().min(1),
         ukrainianTranslation: z.string().trim().min(1),
         exampleSentence: z.string().trim().nullable().optional(),
+        category: z.string().trim().max(100).nullable().optional(),
+        difficulty: z.string().trim().max(50).nullable().optional(),
       })
     )
     .min(1)

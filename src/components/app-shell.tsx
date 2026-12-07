@@ -16,6 +16,7 @@ const navigation = [
   { href: "/word-sets", label: "Word sets", roles: ["user", "admin"] },
   { href: "/training", label: "Training", roles: ["user", "admin"] },
   { href: "/dashboard", label: "Progress", roles: ["user", "admin"] },
+  { href: "/groups", label: "Groups", roles: ["user", "admin"] },
   { href: "/admin", label: "Admin", roles: ["admin"] },
 ] satisfies Array<{ href: string; label: string; roles: UserRole[] }>;
 

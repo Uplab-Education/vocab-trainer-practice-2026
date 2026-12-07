@@ -95,7 +95,8 @@ export class ClassroomService extends AbstractService {
     await this.groups.save(group);
   }
 
-  /*Creates a set of the teacher or replaces one of the teacher's own sets. Returns the id of the set*/
+  /*Creates a set of the teacher or replaces one of the teacher's own sets. Returns the id of the set.
+    Starter sets stay the same for everyone: a teacher changes a copy, saved here as a new own set*/
   async saveWordSet(input: WordSetInput): Promise<string> {
     const teacher = this.requireTeacher();
     const wordSetId = input.wordSetId ?? randomUUID();
@@ -108,7 +109,16 @@ export class ClassroomService extends AbstractService {
 
     const wordSet = new WordSet(wordSetId, input.title, input.description ?? null, [], teacher.id, input.isPublic);
     for (const word of input.words) {
-      wordSet.addWord(new Word(randomUUID(), word.englishWord, word.ukrainianTranslation, word.exampleSentence ?? null));
+      wordSet.addWord(
+        new Word(
+          randomUUID(),
+          word.englishWord,
+          word.ukrainianTranslation,
+          word.exampleSentence ?? null,
+          word.category ?? null,
+          word.difficulty ?? null
+        )
+      );
     }
     await this.wordSets.save(wordSet);
     return wordSet.id;

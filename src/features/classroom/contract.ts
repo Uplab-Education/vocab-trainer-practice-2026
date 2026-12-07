@@ -21,6 +21,8 @@ export type WordInput = {
   englishWord: string;
   ukrainianTranslation: string;
   exampleSentence?: string | null;
+  category?: string | null;
+  difficulty?: string | null;
 };
 
 /*wordSetId is given to replace an own set, left out to create a new one*/

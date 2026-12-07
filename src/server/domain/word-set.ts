@@ -7,12 +7,24 @@ export class Word {
   readonly englishWord: string;
   readonly ukrainianTranslation: string;
   readonly exampleSentence: string | null;
+  /*Topic and level of the word, as the words table keeps them. The catalog shows them on the set card*/
+  readonly category: string | null;
+  readonly difficulty: string | null;
 
-  constructor(id: string, englishWord: string, ukrainianTranslation: string, exampleSentence: string | null) {
+  constructor(
+    id: string,
+    englishWord: string,
+    ukrainianTranslation: string,
+    exampleSentence: string | null,
+    category: string | null = null,
+    difficulty: string | null = null
+  ) {
     this.id = id;
     this.englishWord = englishWord;
     this.ukrainianTranslation = ukrainianTranslation;
     this.exampleSentence = exampleSentence;
+    this.category = category;
+    this.difficulty = difficulty;
   }
 
   getPrompt(direction: TrainingDirection): string {
