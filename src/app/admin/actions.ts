@@ -15,6 +15,13 @@ import { WordSetRepository } from "@/server/repositories/word-set-repository";
 
 type FormWord = { englishWord: string; ukrainianTranslation: string; exampleSentence?: string };
 
+type ImportedSet = {
+  title: string;
+  category: string;
+  difficulty: string;
+  rows: { englishWord: string; ukrainianTranslation: string }[];
+};
+
 function readForm(formData: FormData): Omit<WordSetInput, "isPublic" | "wordSetId"> {
   const category = formData.get("category") as string;
   const difficulty = formData.get("difficulty") as string;
@@ -54,6 +61,16 @@ function refreshCatalog(id: string) {
 /*A new set of the teacher is private: students get it when the teacher shares it with their group*/
 export async function createWordSet(formData: FormData) {
   const id = await saveThroughApiServer({ ...readForm(formData), isPublic: false });
+  refreshCatalog(id);
+  redirect("/admin");
+}
+
+/*CSV import: the parsed rows become a new private set of the teacher, saved like a set made in the form*/
+export async function importWordSet(imported: ImportedSet) {
+  const words: WordInput[] = imported.rows
+    .filter((row) => row.englishWord && row.ukrainianTranslation)
+    .map((row) => ({ ...row, category: imported.category, difficulty: imported.difficulty }));
+  const id = await saveThroughApiServer({ title: imported.title, description: null, isPublic: false, words });
   refreshCatalog(id);
   redirect("/admin");
 }
