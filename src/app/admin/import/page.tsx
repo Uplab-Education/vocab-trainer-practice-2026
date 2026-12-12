@@ -19,7 +19,8 @@ export default function ImportPreviewPage() {
   const [difficulty, setDifficulty] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
-  /*Saves the previewed rows as a new private set of the teacher; the server action redirects to /admin*/
+  /*Saves the previewed rows as a new private set of the teacher. A saved set redirects to /admin,
+    a rejected one comes back with the reason*/
   const handleImport = async () => {
     if (!title.trim() || !category.trim() || !difficulty) {
       setError("Fill in the title, category and difficulty of the new set.");
@@ -28,7 +29,11 @@ export default function ImportPreviewPage() {
     setError(null);
     setIsSaving(true);
     try {
-      await importWordSet({ title: title.trim(), category: category.trim(), difficulty, rows });
+      const result = await importWordSet({ title: title.trim(), category: category.trim(), difficulty, rows });
+      /*After the redirect of a saved set the call ends without a result*/
+      if (result) {
+        setError(result.error);
+      }
     } finally {
       setIsSaving(false);
     }

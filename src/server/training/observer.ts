@@ -71,8 +71,13 @@ export class GroupStatisticsObserver implements ITrainingObserver {
 
   async update(_sessionId: string, studentId: string): Promise<void> {
     for (const groupId of await this.groups.findGroupIdsOfStudent(studentId)) {
-      this.cache.delete(groupId);
+      this.invalidate(groupId);
     }
+  }
+
+  /*A change of the group itself (its students or shared sets) makes the cached results wrong too*/
+  invalidate(groupId: string): void {
+    this.cache.delete(groupId);
   }
 
   async getGroupAccuracy(groupId: string): Promise<number> {

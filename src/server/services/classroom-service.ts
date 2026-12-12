@@ -81,6 +81,7 @@ export class ClassroomService extends AbstractService {
     if (!group.hasStudent(student)) {
       group.addStudent(student);
       await this.groups.save(group);
+      this.groupStatistics.invalidate(group.id);
     }
     return toGroupView(group, student);
   }
@@ -93,6 +94,7 @@ export class ClassroomService extends AbstractService {
     }
     group.removeStudent(student);
     await this.groups.save(group);
+    this.groupStatistics.invalidate(group.id);
   }
 
   /*Creates a set of the teacher or replaces one of the teacher's own sets. Returns the id of the set.
@@ -133,6 +135,17 @@ export class ClassroomService extends AbstractService {
     }
     group.shareWordSet(wordSet);
     await this.groups.save(group);
+    this.groupStatistics.invalidate(group.id);
+  }
+
+  /*Only an own set can be deleted, starter sets belong to everyone*/
+  async deleteWordSet(wordSetId: string): Promise<void> {
+    const teacher = this.requireTeacher();
+    const wordSet = await this.wordSets.findById(wordSetId);
+    if (!wordSet || !wordSet.isOwnedBy(teacher)) {
+      throw new ServiceError(404, "Word set not found");
+    }
+    await this.wordSets.delete(wordSetId);
   }
 
   /*Student: public sets and the sets of the student's groups. Teacher: the teacher's own sets*/

@@ -102,14 +102,17 @@ describe("ClassroomService groups", () => {
     expect(save.mock.calls[0][0].getInviteCode()).toBe(code);
   });
 
-  test("the teacher removes a student of the group", async () => {
+  test("the teacher removes a student of the group and the cached statistics are dropped", async () => {
     vi.spyOn(groups, "findById").mockResolvedValue(createGroup({ studentIds: [student.id] }));
     vi.spyOn(users, "findById").mockResolvedValue(student);
     const save = vi.spyOn(groups, "save").mockResolvedValue(undefined);
+    const { service, statistics } = serviceFor(teacher);
+    const invalidate = vi.spyOn(statistics, "invalidate");
 
-    await serviceFor(teacher).service.removeStudent(GROUP_ID, student.id);
+    await service.removeStudent(GROUP_ID, student.id);
 
     expect(save.mock.calls[0][0].hasStudent(student)).toBe(false);
+    expect(invalidate).toHaveBeenCalledWith(GROUP_ID);
   });
 
   test("removing someone who is not a student of the group is 404", async () => {
@@ -138,6 +141,22 @@ describe("ClassroomService word sets", () => {
     await serviceFor(teacher).service.shareWordSet(GROUP_ID, "set");
 
     expect(save.mock.calls[0][0].getSharedWordSetIds()).toEqual(["set"]);
+  });
+
+  test("the teacher deletes an own set, not a set of someone else or a starter set", async () => {
+    const remove = vi.spyOn(wordSets, "delete").mockResolvedValue(undefined);
+    const findById = vi.spyOn(wordSets, "findById");
+
+    findById.mockResolvedValue(new WordSet("own", "Own", null, [], teacher.id, false));
+    await serviceFor(teacher).service.deleteWordSet("own");
+    expect(remove).toHaveBeenCalledWith("own");
+
+    findById.mockResolvedValue(new WordSet("other", "Other", null, [], otherTeacher.id, false));
+    await expect(serviceFor(teacher).service.deleteWordSet("other")).rejects.toMatchObject({ status: 404 });
+    findById.mockResolvedValue(new WordSet("starter", "Starter", null, []));
+    await expect(serviceFor(teacher).service.deleteWordSet("starter")).rejects.toMatchObject({ status: 404 });
+    await expect(serviceFor(student).service.deleteWordSet("own")).rejects.toMatchObject({ status: 403 });
+    expect(remove).toHaveBeenCalledOnce();
   });
 
   test("a private set of another teacher cannot be shared", async () => {

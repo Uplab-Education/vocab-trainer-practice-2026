@@ -11,7 +11,7 @@ import { GroupStatisticsObserver } from "@/server/training/observer";
 import { ApiServer } from "./api-server";
 
 vi.mock("@/db", () => ({ db: {} }));
-vi.mock("@/auth/session", () => ({ createSessionToken: vi.fn(), verifySessionToken: vi.fn() }));
+vi.mock("@/auth/session", () => ({ createSessionToken: vi.fn(), revokeSessionToken: vi.fn(), verifySessionToken: vi.fn() }));
 
 const SESSION_ID = "6f0e3f3e-0c0a-4a0e-9a5e-1d0c9b1f2a3b";
 const GROUP_ID = "7d4f1f0e-2b6a-4c3e-8a51-0f6f1f2b3c4d";

@@ -4,10 +4,10 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAuth, sessionCookieName } from "@/auth/session";
-import type { WordInput, WordSetInput } from "@/features/classroom/contract";
+import { MAX_WORDS_PER_SET, type WordInput, type WordSetInput } from "@/features/classroom/contract";
 import { getWordSetById } from "@/features/word-sets/repository";
 import { getApiServer } from "@/server";
-import { WordSetRepository } from "@/server/repositories/word-set-repository";
+import type { ApiResponse } from "@/server/api/types";
 
 /*Course project: the admin panel is the teacher's UI for word sets. Saving goes through the ApiServer
   (teacher chain, then ClassroomService.saveWordSet), like every other change of the model.
@@ -43,11 +43,20 @@ function readForm(formData: FormData): Omit<WordSetInput, "isPublic" | "wordSetI
   };
 }
 
-async function saveThroughApiServer(input: WordSetInput): Promise<string> {
+/*The ApiServer checks the session (also a logged-out token) and the teacher role, like for the /api/services routes*/
+async function callApiServer(method: string, path: string, body: unknown): Promise<ApiResponse> {
   const token = (await cookies()).get(sessionCookieName)?.value;
-  const response = await getApiServer().handleRequest({ method: "POST", path: "/classroom/word-sets", body: input, token });
+  return getApiServer().handleRequest({ method, path, body, token });
+}
+
+function errorOf(response: ApiResponse): string {
+  return (response.body as { error: string }).error;
+}
+
+async function saveThroughApiServer(input: WordSetInput): Promise<string> {
+  const response = await callApiServer("POST", "/classroom/word-sets", input);
   if (response.status >= 400) {
-    throw new Error((response.body as { error: string }).error);
+    throw new Error(errorOf(response));
   }
   return (response.body as { wordSetId: string }).wordSetId;
 }
@@ -65,12 +74,23 @@ export async function createWordSet(formData: FormData) {
   redirect("/admin");
 }
 
-/*CSV import: the parsed rows become a new private set of the teacher, saved like a set made in the form*/
-export async function importWordSet(imported: ImportedSet) {
+/*CSV import: the parsed rows become a new private set of the teacher, saved like a set made in the form.
+  A rejected import returns its reason for the page to show; a saved one redirects to /admin*/
+export async function importWordSet(imported: ImportedSet): Promise<{ error: string }> {
   const words: WordInput[] = imported.rows
     .filter((row) => row.englishWord && row.ukrainianTranslation)
     .map((row) => ({ ...row, category: imported.category, difficulty: imported.difficulty }));
-  const id = await saveThroughApiServer({ title: imported.title, description: null, isPublic: false, words });
+  if (words.length === 0) {
+    return { error: "The file has no rows with both an English word and a Ukrainian translation." };
+  }
+  if (words.length > MAX_WORDS_PER_SET) {
+    return { error: `A set can have at most ${MAX_WORDS_PER_SET} words, the file has ${words.length}.` };
+  }
+  const response = await callApiServer("POST", "/classroom/word-sets", { title: imported.title, description: null, isPublic: false, words });
+  if (response.status >= 400) {
+    return { error: errorOf(response) };
+  }
+  const id = (response.body as { wordSetId: string }).wordSetId;
   refreshCatalog(id);
   redirect("/admin");
 }
@@ -91,14 +111,11 @@ export async function updateWordSet(id: string, formData: FormData) {
   redirect("/admin");
 }
 
-/*Only an own set can be deleted, starter sets belong to everyone*/
+/*Only an own set can be deleted (ClassroomService.deleteWordSet), starter sets belong to everyone*/
 export async function deleteWordSet(id: string) {
-  const user = await requireAuth();
-  const wordSets = WordSetRepository.getInstance();
-  const existing = await wordSets.findById(id);
-  if (!existing || existing.ownerId !== user.id) {
-    throw new Error("Word set not found");
+  const response = await callApiServer("DELETE", `/classroom/word-sets/${id}`, null);
+  if (response.status >= 400) {
+    throw new Error(errorOf(response));
   }
-  await wordSets.delete(id);
   refreshCatalog(id);
 }

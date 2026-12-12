@@ -25,6 +25,9 @@ export type WordInput = {
   difficulty?: string | null;
 };
 
+/*The most words one set may have; the ApiServer rejects a bigger set*/
+export const MAX_WORDS_PER_SET = 500;
+
 /*wordSetId is given to replace an own set, left out to create a new one*/
 export type WordSetInput = {
   wordSetId?: string;

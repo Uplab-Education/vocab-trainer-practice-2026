@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_WORDS_PER_SET } from "@/features/classroom/contract";
 import type { Route, RouteContext } from "@/server/api/types";
 import { ClassroomService } from "@/server/services/classroom-service";
 import { uuidParam } from "./params";
@@ -25,7 +26,7 @@ const WordSetBody = z.object({
       })
     )
     .min(1)
-    .max(500),
+    .max(MAX_WORDS_PER_SET),
 });
 
 const GROUP = "/classroom/groups/([^/]+)";
@@ -112,6 +113,16 @@ export const CLASSROOM_ROUTES: Route[] = [
       const body = WordSetBody.parse(context.body);
       const wordSetId = await classroom(context).saveWordSet(body);
       return { status: body.wordSetId === undefined ? 201 : 200, body: { wordSetId } };
+    },
+  },
+  {
+    /*Word set ids are not uuids (the starter sets have readable ids), so the id is not checked as a uuid*/
+    method: "DELETE",
+    pattern: /^\/classroom\/word-sets\/([^/]+)$/,
+    access: "teacher",
+    run: async (context) => {
+      await classroom(context).deleteWordSet(context.params[0]);
+      return { status: 204, body: null };
     },
   },
 ];

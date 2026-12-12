@@ -9,13 +9,11 @@ export default async function GroupsPage() {
   const user = await requireAuth();
   const isTeacher = user.role === "admin";
 
-  const allWordSets = isTeacher ? await getAllWordSets() : [];
-  /*A teacher may share public sets and own sets, the same rule as ClassroomService.shareWordSet*/
-  const shareableWordSets: ShareableWordSet[] = allWordSets
+  /*A teacher may share public sets and own sets, the same rule as ClassroomService.shareWordSet.
+    Only these reach the page, private sets of other teachers stay on the server*/
+  const shareableWordSets: ShareableWordSet[] = (isTeacher ? await getAllWordSets() : [])
     .filter((set) => set.isPublic || set.ownerId === user.id)
     .map((set) => ({ id: set.id, title: set.title }));
-  /*Titles of the sets already shared with the teacher's groups, also those that are no longer shareable*/
-  const wordSetTitles = Object.fromEntries(allWordSets.map((set) => [set.id, set.title]));
 
   return (
     <>
@@ -28,7 +26,7 @@ export default async function GroupsPage() {
             : "Join a group with the invite code from your teacher to get its word sets."
         }
       />
-      <GroupsClient isTeacher={isTeacher} shareableWordSets={shareableWordSets} wordSetTitles={wordSetTitles} />
+      <GroupsClient isTeacher={isTeacher} shareableWordSets={shareableWordSets} />
     </>
   );
 }

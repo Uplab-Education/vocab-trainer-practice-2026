@@ -8,6 +8,7 @@ import type {
   TrainingMode,
 } from "@/features/training/contract";
 import { calculateAccuracy } from "@/features/training/logic";
+import { canUseWordSet } from "@/server/access/handlers";
 import type { User } from "@/server/domain/user";
 import { ServiceError } from "@/server/errors";
 import { TrainingSessionRepository, type AnswerRecord, type SessionRecord } from "@/server/repositories/training-session-repository";
@@ -110,6 +111,9 @@ export class TrainingService extends AbstractService implements ITrainingApi {
     const wordSet = await this.wordSets.findById(record.wordSetId);
     if (!wordSet) {
       throw new ServiceError(404, "Word set not found");
+    }
+    if (!(await canUseWordSet(this.currentUser, wordSet))) {
+      throw new ServiceError(403, "No access to this word set");
     }
     const answers = await this.sessions.findAnswers(sessionId);
 

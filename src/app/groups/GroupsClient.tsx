@@ -14,22 +14,15 @@ const api = new ClassroomApiClient();
 const inputClasses =
   "min-h-9 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-slate-400";
 
+/*An ApiError carries the server's message; anything else (a network failure) gets a general one*/
 function errorText(error: unknown): string {
   if (error instanceof ApiError) {
     return error.message;
   }
-  throw error;
+  return "The server could not be reached. Check the connection and try again.";
 }
 
-export function GroupsClient({
-  isTeacher,
-  shareableWordSets,
-  wordSetTitles,
-}: {
-  isTeacher: boolean;
-  shareableWordSets: ShareableWordSet[];
-  wordSetTitles: Record<string, string>;
-}) {
+export function GroupsClient({ isTeacher, shareableWordSets }: { isTeacher: boolean; shareableWordSets: ShareableWordSet[] }) {
   const [groups, setGroups] = useState<StudyGroupView[] | null>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,11 +33,18 @@ export function GroupsClient({
 
   useEffect(() => {
     let active = true;
-    api.getGroups().then((loaded) => {
-      if (active) {
-        setGroups(loaded);
+    api.getGroups().then(
+      (loaded) => {
+        if (active) {
+          setGroups(loaded);
+        }
+      },
+      (failed) => {
+        if (active) {
+          setError(errorText(failed));
+        }
       }
-    });
+    );
     return () => {
       active = false;
     };
@@ -90,7 +90,7 @@ export function GroupsClient({
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
       {groups === null ? (
-        <p className="text-sm text-slate-500">Loading groups...</p>
+        error ? null : <p className="text-sm text-slate-500">Loading groups...</p>
       ) : groups.length === 0 ? (
         <EmptyState
           title="No groups yet"
@@ -104,7 +104,6 @@ export function GroupsClient({
                 key={group.id}
                 group={group}
                 shareableWordSets={shareableWordSets}
-                wordSetTitles={wordSetTitles}
                 run={run}
               />
             ) : (
@@ -131,18 +130,18 @@ function StudentGroupCard({ group }: { group: StudyGroupView }) {
 function TeacherGroupCard({
   group,
   shareableWordSets,
-  wordSetTitles,
   run,
 }: {
   group: StudyGroupView;
   shareableWordSets: ShareableWordSet[];
-  wordSetTitles: Record<string, string>;
   run: (action: () => Promise<unknown>) => Promise<boolean>;
 }) {
   const [wordSetId, setWordSetId] = useState("");
   const [statistics, setStatistics] = useState<GroupStatistics | null>(null);
 
   const notShared = shareableWordSets.filter((set) => !group.sharedWordSetIds.includes(set.id));
+  /*Only sets the teacher may see are named: a set made private by another teacher after sharing is left out*/
+  const sharedTitles = shareableWordSets.filter((set) => group.sharedWordSetIds.includes(set.id)).map((set) => set.title);
 
   async function loadStatistics() {
     await run(async () => setStatistics(await api.getGroupStatistics(group.id)));
@@ -166,9 +165,7 @@ function TeacherGroupCard({
       <div>
         <p className="text-sm font-medium text-slate-700">Shared word sets</p>
         <p className="text-sm text-slate-500">
-          {group.sharedWordSetIds.length === 0
-            ? "None yet"
-            : group.sharedWordSetIds.map((id) => wordSetTitles[id]).join(", ")}
+          {sharedTitles.length === 0 ? "None yet" : sharedTitles.join(", ")}
         </p>
         {notShared.length > 0 ? (
           <div className="mt-2 flex flex-wrap gap-2">

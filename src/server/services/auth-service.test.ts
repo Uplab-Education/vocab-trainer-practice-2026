@@ -1,12 +1,12 @@
 import bcrypt from "bcryptjs";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { verifySessionToken } from "@/auth/session";
+import { revokeSessionToken, verifySessionToken } from "@/auth/session";
 import { Student } from "@/server/domain/user";
 import { UserRepository } from "@/server/repositories/user-repository";
 import { AuthService } from "./auth-service";
 
 vi.mock("@/db", () => ({ db: {} }));
-vi.mock("@/auth/session", () => ({ createSessionToken: vi.fn(() => "token"), verifySessionToken: vi.fn() }));
+vi.mock("@/auth/session", () => ({ createSessionToken: vi.fn(() => "token"), revokeSessionToken: vi.fn(), verifySessionToken: vi.fn() }));
 
 const appUser = { id: "u1", name: "Ann", email: "ann@example.com", role: "user" as const };
 
@@ -31,13 +31,13 @@ describe("AuthService", () => {
     await expect(new AuthService().register("Ann", "ann@example.com", "secret")).rejects.toMatchObject({ status: 409 });
   });
 
-  test("a token stops working after logout", () => {
+  test("logout revokes the token for the whole process", () => {
     const service = new AuthService();
     expect(service.getCurrentUser("token")).toBeInstanceOf(Student);
 
     service.logout("token");
 
-    expect(service.getCurrentUser("token")).toBeNull();
+    expect(revokeSessionToken).toHaveBeenCalledWith("token");
   });
 
   test("no token means no user", () => {
