@@ -25,14 +25,15 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function parseAuthResponse(response: Response): Promise<AuthResult & { user?: AppUser }> {
+  /*ApiServer answers with { user } on success and { error } on failure*/
   const body = (await response.json()) as {
     user?: AppUser;
-    message?: string;
+    error?: string;
   };
 
   return {
     ok: response.ok,
-    message: body.message,
+    message: body.error,
     user: body.user,
   };
 }
@@ -52,7 +53,7 @@ export function AuthProvider({
       isAuthenticated: Boolean(user),
       async login(email, password) {
         const result = await parseAuthResponse(
-          await fetch("/api/auth/login", {
+          await fetch("/api/services/auth/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, password }),
@@ -67,7 +68,7 @@ export function AuthProvider({
       },
       async register(name, email, password) {
         const result = await parseAuthResponse(
-          await fetch("/api/auth/register", {
+          await fetch("/api/services/auth/register", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name, email, password }),
@@ -81,7 +82,7 @@ export function AuthProvider({
         return result;
       },
       async logout() {
-        await fetch("/api/auth/logout", { method: "POST" });
+        await fetch("/api/services/auth/logout", { method: "POST" });
         setUser(null);
       },
     }),

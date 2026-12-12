@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { TrainingDirection, TrainingMode } from "@/features/training/contract";
+import { StudyGroup } from "@/server/domain/study-group";
 import { Student } from "@/server/domain/user";
 import { Word, WordSet } from "@/server/domain/word-set";
+import { StudyGroupRepository } from "@/server/repositories/study-group-repository";
 import { TrainingSessionRepository, type SessionRecord } from "@/server/repositories/training-session-repository";
 import { WordSetRepository } from "@/server/repositories/word-set-repository";
 import { TrainingService } from "./training-service";
@@ -78,5 +80,43 @@ describe("TrainingService.startSession", () => {
     await expect(
       new TrainingService(student).startSession("empty", TrainingMode.QUIZ, TrainingDirection.EN_UA)
     ).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+describe("TrainingService loading a stored session", () => {
+  const privateSet = new WordSet("private", "Group set", null, [new Word("w1", "apple", "яблуко", null)], "t1", false);
+
+  function mockStoredSession(studentGroups: StudyGroup[]) {
+    vi.spyOn(sessions, "findById").mockResolvedValue({
+      ...activeSession(TrainingMode.FLASHCARDS, TrainingDirection.EN_UA),
+      wordSetId: privateSet.id,
+      currentIndex: 0,
+    });
+    vi.spyOn(sessions, "findAnswers").mockResolvedValue([]);
+    vi.spyOn(wordSets, "findById").mockResolvedValue(privateSet);
+    vi.spyOn(StudyGroupRepository.getInstance(), "findByStudent").mockResolvedValue(studentGroups);
+  }
+
+  function groupWith(studentIds: string[]) {
+    return new StudyGroup({
+      id: "g1",
+      name: "7-A",
+      teacherId: "t1",
+      inviteCode: "ABCD2345",
+      studentIds,
+      sharedWordSetIds: [privateSet.id],
+    });
+  }
+
+  test("a student of the group keeps training on the shared private set", async () => {
+    mockStoredSession([groupWith([student.id])]);
+
+    await expect(new TrainingService(student).getQuestion("old")).resolves.toMatchObject({ prompt: "apple" });
+  });
+
+  test("a student removed from the group loses the set also in a session started before", async () => {
+    mockStoredSession([]);
+
+    await expect(new TrainingService(student).getQuestion("old")).rejects.toMatchObject({ status: 403 });
   });
 });

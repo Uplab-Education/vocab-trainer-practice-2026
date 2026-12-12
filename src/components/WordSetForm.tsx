@@ -8,7 +8,8 @@ export type WordSetFormData = {
   description: string;
   category: string;
   difficulty: "easy" | "medium" | "hard" | "";
-  words: { englishWord: string; ukrainianTranslation: string; exampleSentence: string }[];
+  /*category and difficulty of a stored word: a word keeps its own unless the teacher changes them for the whole set*/
+  words: { englishWord: string; ukrainianTranslation: string; exampleSentence: string; category?: string; difficulty?: string }[];
 };
 
 type WordSetFormProps = {
@@ -40,7 +41,7 @@ export function WordSetForm({ initialData, isEditMode = false, wordSetId }: Word
     if (!formData.category.trim()) newErrors.category = "Category is required";
     if (!formData.difficulty) newErrors.difficulty = "Difficulty is required";
     
-    /*Validate words: at least FOUR words must be filled (за зауваженням Copilot)*/
+    /*Validate words: at least FOUR words must be filled*/
     const validWords = formData.words.filter(w => w.englishWord.trim() && w.ukrainianTranslation.trim());
     if (validWords.length < 4) {
       newErrors.words = "Please add at least 4 valid words (English + Ukrainian)";
@@ -84,8 +85,17 @@ export function WordSetForm({ initialData, isEditMode = false, wordSetId }: Word
         data.append("category", formData.category);
         data.append("difficulty", formData.difficulty);
         
-        /*Filter out empty rows and pass words as a JSON string*/
-        const validWords = formData.words.filter(w => w.englishWord.trim() && w.ukrainianTranslation.trim());
+        /*Filter out empty rows and pass words as a JSON string. The set's category and difficulty go to new words
+          and, once the teacher changes them, to every word; otherwise a stored word keeps its own*/
+        const categoryChanged = formData.category !== (initialData?.category || "");
+        const difficultyChanged = formData.difficulty !== (initialData?.difficulty || "");
+        const validWords = formData.words
+          .filter(w => w.englishWord.trim() && w.ukrainianTranslation.trim())
+          .map(w => ({
+            ...w,
+            category: categoryChanged || !w.category ? formData.category : w.category,
+            difficulty: difficultyChanged || !w.difficulty ? formData.difficulty : w.difficulty,
+          }));
         data.append("words", JSON.stringify(validWords));
 
         if (isEditMode && wordSetId) {

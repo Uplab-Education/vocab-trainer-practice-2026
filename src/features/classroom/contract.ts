@@ -21,14 +21,19 @@ export type WordInput = {
   englishWord: string;
   ukrainianTranslation: string;
   exampleSentence?: string | null;
+  category?: string | null;
+  difficulty?: string | null;
 };
 
-/*wordSetId is given to replace an own set, left out to create a new one*/
+/*The most words one set may have; the ApiServer rejects a bigger set*/
+export const MAX_WORDS_PER_SET = 500;
+
+/*wordSetId is given to replace an own set, left out to create a new one.
+  Visibility is not part of the input: a new set is always private (ClassroomService)*/
 export type WordSetInput = {
   wordSetId?: string;
   title: string;
   description?: string | null;
-  isPublic: boolean;
   words: WordInput[];
 };
 

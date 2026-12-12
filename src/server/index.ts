@@ -8,7 +8,7 @@ import { GroupStatisticsObserver } from "@/server/training/observer";
 
 /*Composition root of the course architecture: the only place that knows all the pieces*/
 export function createApiServer(): ApiServer {
-  /*Process-wide objects: the revocation list of the AuthService and the cache of the group statistics live here*/
+  /*Process-wide objects: the AuthService and the cache of the group statistics live here*/
   const authService = new AuthService();
   const groupStatistics = new GroupStatisticsObserver();
 
@@ -33,4 +33,12 @@ export function createApiServer(): ApiServer {
       return services;
     },
   });
+}
+
+let sharedApiServer: ApiServer | undefined;
+
+/*One ApiServer per process, so the API route and the admin Server Actions share the same services*/
+export function getApiServer(): ApiServer {
+  sharedApiServer ??= createApiServer();
+  return sharedApiServer;
 }

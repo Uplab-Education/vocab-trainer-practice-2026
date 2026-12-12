@@ -81,6 +81,7 @@ export class ClassroomService extends AbstractService {
     if (!group.hasStudent(student)) {
       group.addStudent(student);
       await this.groups.save(group);
+      this.groupStatistics.invalidate(group.id);
     }
     return toGroupView(group, student);
   }
@@ -93,22 +94,36 @@ export class ClassroomService extends AbstractService {
     }
     group.removeStudent(student);
     await this.groups.save(group);
+    this.groupStatistics.invalidate(group.id);
   }
 
-  /*Creates a set of the teacher or replaces one of the teacher's own sets. Returns the id of the set*/
+  /*Creates a set of the teacher or replaces one of the teacher's own sets. Returns the id of the set.
+    Starter sets stay the same for everyone: a teacher changes a copy, saved here as a new own set.
+    A new set is private; a replaced set keeps the visibility stored in the database*/
   async saveWordSet(input: WordSetInput): Promise<string> {
     const teacher = this.requireTeacher();
     const wordSetId = input.wordSetId ?? randomUUID();
+    let isPublic = false;
     if (input.wordSetId !== undefined) {
       const existing = await this.wordSets.findById(input.wordSetId);
       if (!existing || !existing.isOwnedBy(teacher)) {
         throw new ServiceError(404, "Word set not found");
       }
+      isPublic = existing.isPublic;
     }
 
-    const wordSet = new WordSet(wordSetId, input.title, input.description ?? null, [], teacher.id, input.isPublic);
+    const wordSet = new WordSet(wordSetId, input.title, input.description ?? null, [], teacher.id, isPublic);
     for (const word of input.words) {
-      wordSet.addWord(new Word(randomUUID(), word.englishWord, word.ukrainianTranslation, word.exampleSentence ?? null));
+      wordSet.addWord(
+        new Word(
+          randomUUID(),
+          word.englishWord,
+          word.ukrainianTranslation,
+          word.exampleSentence ?? null,
+          word.category ?? null,
+          word.difficulty ?? null
+        )
+      );
     }
     await this.wordSets.save(wordSet);
     return wordSet.id;
@@ -123,6 +138,22 @@ export class ClassroomService extends AbstractService {
     }
     group.shareWordSet(wordSet);
     await this.groups.save(group);
+    this.groupStatistics.invalidate(group.id);
+  }
+
+  /*Only an own set can be deleted, starter sets belong to everyone*/
+  async deleteWordSet(wordSetId: string): Promise<void> {
+    const teacher = this.requireTeacher();
+    const wordSet = await this.wordSets.findById(wordSetId);
+    if (!wordSet || !wordSet.isOwnedBy(teacher)) {
+      throw new ServiceError(404, "Word set not found");
+    }
+    /*The database removes the set from every group it was shared with, so their statistics change too*/
+    const groupIds = await this.groups.findGroupIdsSharing(wordSetId);
+    await this.wordSets.delete(wordSetId);
+    for (const groupId of groupIds) {
+      this.groupStatistics.invalidate(groupId);
+    }
   }
 
   /*Student: public sets and the sets of the student's groups. Teacher: the teacher's own sets*/

@@ -31,11 +31,32 @@ export function createSessionToken(user: AppUser) {
   return `${payload}.${sign(payload)}`;
 }
 
+/*The token is stateless, so logout puts it on this revocation list. Next bundles pages and route handlers
+  separately, each with its own copy of this module, so the list lives on globalThis: one list per process
+  for the ApiServer (AuthService), the pages (getCurrentUser, requireAuth) and the Server Actions*/
+const revokedTokensKey = Symbol.for("vocab-trainer.revoked-session-tokens");
+const processGlobal = globalThis as typeof globalThis & { [revokedTokensKey]?: Set<string> };
+const revokedTokens = (processGlobal[revokedTokensKey] ??= new Set<string>());
+
+export function revokeSessionToken(token: string) {
+  revokedTokens.add(token);
+  /*An expired token is rejected by its own check anyway, so the list keeps only live tokens*/
+  for (const revoked of revokedTokens) {
+    if (!readSessionToken(revoked)) {
+      revokedTokens.delete(revoked);
+    }
+  }
+}
+
 export function verifySessionToken(token: string | undefined) {
-  if (!token) {
+  if (!token || revokedTokens.has(token)) {
     return null;
   }
+  return readSessionToken(token);
+}
 
+/*Signature and expiry only*/
+function readSessionToken(token: string) {
   const [payload, signature] = token.split(".");
 
   if (!payload || !signature || sign(payload) !== signature) {

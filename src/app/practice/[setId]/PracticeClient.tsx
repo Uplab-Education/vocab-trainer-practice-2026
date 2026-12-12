@@ -17,7 +17,8 @@ import {
   type Summary,
 } from "@/features/training/contract";
 import { DIRECTION_LABELS, MODE_HINTS, MODE_LABELS, describeAnswer } from "@/features/training/practice-ui";
-import { ApiError, TrainingApiClient } from "@/features/training/training-api-client";
+import { ApiError } from "@/features/api/request-json";
+import { TrainingApiClient } from "@/features/training/training-api-client";
 
 /*Course project: the UI depends only on ITrainingApi. TrainingApiClient is the Remote Proxy that turns each call
   into an HTTP request to the ApiServer, where the TrainingService (Facade) runs Strategy, State and Observer*/

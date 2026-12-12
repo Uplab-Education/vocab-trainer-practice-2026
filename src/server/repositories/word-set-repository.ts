@@ -9,7 +9,7 @@ import { Word, WordSet } from "@/server/domain/word-set";
 type WordSetRow = NonNullable<Awaited<ReturnType<typeof getWordSetById>>>;
 
 function toWordSet(row: WordSetRow): WordSet {
-  const items = row.words.map((w) => new Word(w.id, w.englishWord, w.ukrainianTranslation, w.exampleSentence));
+  const items = row.words.map((w) => new Word(w.id, w.englishWord, w.ukrainianTranslation, w.exampleSentence, w.category, w.difficulty));
   return new WordSet(row.id, row.title, row.description, items, row.ownerId, row.isPublic);
 }
 
@@ -84,6 +84,8 @@ export class WordSetRepository {
             englishWord: word.englishWord,
             ukrainianTranslation: word.ukrainianTranslation,
             exampleSentence: word.exampleSentence,
+            category: word.category,
+            difficulty: word.difficulty,
           }))
         );
       }

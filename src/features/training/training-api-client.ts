@@ -1,17 +1,8 @@
+import { requestJson } from "@/features/api/request-json";
 import type { AnswerResult, ITrainingApi, Question, Statistics, Summary, TrainingDirection, TrainingMode } from "./contract";
 
 /*Course project: Remote Proxy. The browser calls the same interface as the server-side TrainingService,
   the client turns every call into an HTTP request to the ApiServer*/
-
-export class ApiError extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-  }
-}
 
 export class TrainingApiClient implements ITrainingApi {
   private readonly baseUrl: string;
@@ -53,22 +44,7 @@ export class TrainingApiClient implements ITrainingApi {
     return `/training/sessions/${encodeURIComponent(sessionId)}`;
   }
 
-  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-
-    if (response.status === 204) {
-      return null as T;
-    }
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new ApiError(response.status, data.error);
-    }
-
-    return data as T;
+  private request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    return requestJson<T>(`${this.baseUrl}${path}`, method, body);
   }
 }

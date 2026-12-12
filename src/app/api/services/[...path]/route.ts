@@ -1,14 +1,14 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { clearSessionCookie, sessionCookieName, setSessionTokenCookie } from "@/auth/session";
-import { createApiServer } from "@/server";
+import { getApiServer } from "@/server";
 import type { SessionChange } from "@/server/api/api-server";
 
 /*Course project: the one Next.js route that hands every /api/services/** request to the ApiServer*/
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
-const apiServer = createApiServer();
+const apiServer = getApiServer();
 
 async function applySessionChange(change: SessionChange | undefined) {
   if (change?.action === "set") {
