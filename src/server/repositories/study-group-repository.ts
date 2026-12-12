@@ -49,6 +49,15 @@ export class StudyGroupRepository {
     return rows.map((row) => row.groupId);
   }
 
+  /*Groups a word set is shared with: their statistics change when the set is deleted*/
+  async findGroupIdsSharing(wordSetId: string): Promise<string[]> {
+    const rows = await db
+      .select({ groupId: studyGroupWordSets.groupId })
+      .from(studyGroupWordSets)
+      .where(eq(studyGroupWordSets.wordSetId, wordSetId));
+    return rows.map((row) => row.groupId);
+  }
+
   /*Insert or update the group, then bring both link tables in line with it*/
   async save(group: StudyGroup): Promise<void> {
     const studentIds = group.getStudentIds();

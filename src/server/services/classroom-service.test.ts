@@ -147,9 +147,13 @@ describe("ClassroomService word sets", () => {
     const remove = vi.spyOn(wordSets, "delete").mockResolvedValue(undefined);
     const findById = vi.spyOn(wordSets, "findById");
 
+    vi.spyOn(groups, "findGroupIdsSharing").mockResolvedValue([GROUP_ID]);
     findById.mockResolvedValue(new WordSet("own", "Own", null, [], teacher.id, false));
-    await serviceFor(teacher).service.deleteWordSet("own");
+    const own = serviceFor(teacher);
+    const invalidate = vi.spyOn(own.statistics, "invalidate");
+    await own.service.deleteWordSet("own");
     expect(remove).toHaveBeenCalledWith("own");
+    expect(invalidate).toHaveBeenCalledWith(GROUP_ID);
 
     findById.mockResolvedValue(new WordSet("other", "Other", null, [], otherTeacher.id, false));
     await expect(serviceFor(teacher).service.deleteWordSet("other")).rejects.toMatchObject({ status: 404 });
@@ -171,7 +175,6 @@ describe("ClassroomService word sets", () => {
 
     const id = await serviceFor(teacher).service.saveWordSet({
       title: "Animals",
-      isPublic: false,
       words: [{ englishWord: "cat", ukrainianTranslation: "кіт" }],
     });
 
@@ -182,12 +185,23 @@ describe("ClassroomService word sets", () => {
     expect(saved.words.map((w) => w.englishWord)).toEqual(["cat"]);
   });
 
+  test("saveWordSet keeps an own public set public and never makes a new set public", async () => {
+    vi.spyOn(wordSets, "findById").mockResolvedValue(new WordSet("mine", "Mine", null, [], teacher.id, true));
+    const save = vi.spyOn(wordSets, "save").mockResolvedValue(undefined);
+    const body = { title: "Set", words: [{ englishWord: "cat", ukrainianTranslation: "кіт" }], isPublic: true };
+
+    await serviceFor(teacher).service.saveWordSet({ ...body, wordSetId: "mine" });
+    await serviceFor(teacher).service.saveWordSet(body);
+
+    expect(save.mock.calls.map(([saved]) => saved.isPublic)).toEqual([true, false]);
+  });
+
   test("saveWordSet does not replace a set of someone else", async () => {
     vi.spyOn(wordSets, "findById").mockResolvedValue(new WordSet("set", "Set", null, [], otherTeacher.id));
     const save = vi.spyOn(wordSets, "save").mockResolvedValue(undefined);
 
     await expect(
-      serviceFor(teacher).service.saveWordSet({ wordSetId: "set", title: "X", isPublic: true, words: [] })
+      serviceFor(teacher).service.saveWordSet({ wordSetId: "set", title: "X", words: [] })
     ).rejects.toMatchObject({ status: 404 });
     expect(save).not.toHaveBeenCalled();
   });
@@ -198,9 +212,9 @@ describe("ClassroomService word sets", () => {
     const words = [{ englishWord: "hello", ukrainianTranslation: "привіт", category: "Basics", difficulty: "easy" }];
 
     await expect(
-      serviceFor(teacher).service.saveWordSet({ wordSetId: "starter", title: "Greetings", isPublic: false, words })
+      serviceFor(teacher).service.saveWordSet({ wordSetId: "starter", title: "Greetings", words })
     ).rejects.toMatchObject({ status: 404 });
-    await serviceFor(teacher).service.saveWordSet({ title: "Greetings", isPublic: false, words });
+    await serviceFor(teacher).service.saveWordSet({ title: "Greetings", words });
 
     const saved = save.mock.calls[0][0];
     expect(saved.ownerId).toBe(teacher.id);

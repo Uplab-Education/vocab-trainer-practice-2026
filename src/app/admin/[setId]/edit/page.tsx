@@ -46,7 +46,9 @@ export default async function EditWordSetPage({ params }: PageProps) {
       ? wordSet.words.map(w => ({
           englishWord: w.englishWord,
           ukrainianTranslation: w.ukrainianTranslation,
-          exampleSentence: w.exampleSentence || ""
+          exampleSentence: w.exampleSentence || "",
+          category: w.category || undefined,
+          difficulty: w.difficulty || undefined
         }))
       : [] 
   };

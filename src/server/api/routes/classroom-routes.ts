@@ -14,7 +14,6 @@ const WordSetBody = z.object({
   wordSetId: z.string().min(1).optional(),
   title: z.string().trim().min(1).max(200),
   description: z.string().trim().max(1000).nullable().optional(),
-  isPublic: z.boolean(),
   words: z
     .array(
       z.object({

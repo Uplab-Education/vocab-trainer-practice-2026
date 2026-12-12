@@ -13,7 +13,7 @@ import type { ApiResponse } from "@/server/api/types";
   (teacher chain, then ClassroomService.saveWordSet), like every other change of the model.
   The teacher sees and changes own sets; starter sets (no owner) are only copied*/
 
-type FormWord = { englishWord: string; ukrainianTranslation: string; exampleSentence?: string };
+type FormWord = { englishWord: string; ukrainianTranslation: string; exampleSentence?: string; category?: string; difficulty?: string };
 
 type ImportedSet = {
   title: string;
@@ -22,18 +22,18 @@ type ImportedSet = {
   rows: { englishWord: string; ukrainianTranslation: string }[];
 };
 
-function readForm(formData: FormData): Omit<WordSetInput, "isPublic" | "wordSetId"> {
+function readForm(formData: FormData): Omit<WordSetInput, "wordSetId"> {
   const category = formData.get("category") as string;
   const difficulty = formData.get("difficulty") as string;
   const formWords = JSON.parse((formData.get("words") as string) || "[]") as FormWord[];
 
-  /*The form sets the category and difficulty for the whole set, the model keeps them on every word*/
+  /*The model keeps category and difficulty on every word. A word sent without them gets the set's values*/
   const words: WordInput[] = formWords.map((word) => ({
     englishWord: word.englishWord,
     ukrainianTranslation: word.ukrainianTranslation,
     exampleSentence: word.exampleSentence || null,
-    category,
-    difficulty,
+    category: word.category || category,
+    difficulty: word.difficulty || difficulty,
   }));
 
   return {
@@ -69,7 +69,7 @@ function refreshCatalog(id: string) {
 
 /*A new set of the teacher is private: students get it when the teacher shares it with their group*/
 export async function createWordSet(formData: FormData) {
-  const id = await saveThroughApiServer({ ...readForm(formData), isPublic: false });
+  const id = await saveThroughApiServer(readForm(formData));
   refreshCatalog(id);
   redirect("/admin");
 }
@@ -86,7 +86,7 @@ export async function importWordSet(imported: ImportedSet): Promise<{ error: str
   if (words.length > MAX_WORDS_PER_SET) {
     return { error: `A set can have at most ${MAX_WORDS_PER_SET} words, the file has ${words.length}.` };
   }
-  const response = await callApiServer("POST", "/classroom/word-sets", { title: imported.title, description: null, isPublic: false, words });
+  const response = await callApiServer("POST", "/classroom/word-sets", { title: imported.title, description: null, words });
   if (response.status >= 400) {
     return { error: errorOf(response) };
   }
@@ -105,8 +105,8 @@ export async function updateWordSet(id: string, formData: FormData) {
   const input = readForm(formData);
   const savedId =
     existing.ownerId === user.id
-      ? await saveThroughApiServer({ ...input, wordSetId: id, isPublic: existing.isPublic })
-      : await saveThroughApiServer({ ...input, isPublic: false });
+      ? await saveThroughApiServer({ ...input, wordSetId: id })
+      : await saveThroughApiServer(input);
   refreshCatalog(savedId);
   redirect("/admin");
 }
