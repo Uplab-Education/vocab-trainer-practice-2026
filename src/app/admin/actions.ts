@@ -99,7 +99,8 @@ export async function importWordSet(imported: ImportedSet): Promise<{ error: str
 export async function updateWordSet(id: string, formData: FormData) {
   const user = await requireAuth();
   const existing = await getWordSetById(id);
-  if (!existing) {
+  /*Only an own set or a starter set; a private set of another teacher is not found, as on the edit page*/
+  if (!existing || (existing.ownerId !== null && existing.ownerId !== user.id)) {
     throw new Error("Word set not found");
   }
   const input = readForm(formData);
