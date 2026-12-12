@@ -40,7 +40,7 @@ export function WordSetForm({ initialData, isEditMode = false, wordSetId }: Word
     if (!formData.category.trim()) newErrors.category = "Category is required";
     if (!formData.difficulty) newErrors.difficulty = "Difficulty is required";
     
-    /*Validate words: at least FOUR words must be filled (за зауваженням Copilot)*/
+    /*Validate words: at least FOUR words must be filled*/
     const validWords = formData.words.filter(w => w.englishWord.trim() && w.ukrainianTranslation.trim());
     if (validWords.length < 4) {
       newErrors.words = "Please add at least 4 valid words (English + Ukrainian)";
