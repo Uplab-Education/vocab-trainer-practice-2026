@@ -1,7 +1,7 @@
 # Vocabulary Trainer Practice 2026
 
-> **Проєкт продовжується в новому репозиторії:** https://github.com/TrutRoman/vocab-trainer (на даний момент приватний).
-> Цей репозиторій більше не оновлюється. Зв'язатися з розробником-автором: romantrut2016@gmail.com
+> **This project continues in a new repository:** https://github.com/TrutRoman/vocab-trainer (currently private).
+> This repository is no longer maintained. To contact the author and developer, email romantrut2016@gmail.com.
 
 Репозиторій для проєктно-технологічної практики. Продукт: вебзастосунок для вивчення англійської лексики з рольовим доступом, інтерактивними тренуваннями, наборами слів, адмінським керуванням контентом і персональним dashboard користувача.
 
